@@ -444,7 +444,7 @@ async function initFirebase(){
 function viewLogin(a){
   const msg=h('div',{class:'notice bad',hidden:true,role:'alert',style:'margin-top:12px'});
   const em=h('input',{type:'text',id:'lg-em',autocomplete:'username',placeholder:'Trainer email'}),pw=h('input',{type:'password',id:'lg-pw',autocomplete:'current-password',placeholder:'Password'});
-  const go1=async()=>{msg.hidden=true;try{const c=await FBX.auth.signInWithEmailAndPassword(em.value.trim(),pw.value);S.cap.uid=c.user.uid;S.cap.canWrite=true;S.cap.admin=await fbProbeAdmin(c.user);if(S.cap.admin){BK.loaded=false;await loadBank(true);go('admin')}else go('me')}catch(e){msg.hidden=false;msg.textContent='Sign-in failed ('+((e&&e.code)||'error')+'). Check the email and password.'}};
+  const go1=async()=>{msg.hidden=true;try{const c=await FBX.auth.signInWithEmailAndPassword(em.value.trim(),pw.value);S.cap.uid=c.user.uid;S.cap.canWrite=true;S.cap.admin=await fbProbeAdmin(c.user);if(S.cap.admin){BK.loaded=false;await loadBank(true);go('admin')}else{const pe=S.cap.probeErr||'',mail=(c.user.email||em.value.trim()).toLowerCase();msg.hidden=false;msg.textContent=pe==='permission-denied'?('Signed in as '+mail+', but the database rules do not recognise this email as the trainer. In the Firebase console open Firestore, then Rules, put exactly this email in the trainer line (replacing REPLACE_WITH_TRAINER_EMAIL), then press Publish. After that, sign in again.'):('Signed in as '+mail+', but the trainer data could not be reached ('+(pe||'unknown')+'). Check the connection and that this site address is listed under Firebase, Authentication, Settings, Authorized domains.')}}catch(e){msg.hidden=false;msg.textContent='Sign-in failed ('+((e&&e.code)||'error')+'). Check the email and password.'}};
   pw.addEventListener('keydown',e=>{if(e.key==='Enter')go1()});
   a.append(h('div',{class:'card'},h('h2',{text:'Trainer sign-in'}),h('p',{class:'muted',style:'margin:4px 0 14px'},'For the trainer only. Trainees do not need to sign in.'),
     h('div',{class:'fields'},h('div',{},h('label',{for:'lg-em',text:'Email'}),em),h('div',{},h('label',{for:'lg-pw',text:'Password'}),pw)),
@@ -760,7 +760,7 @@ function companyReportCard(){
     h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn primary',onclick:()=>grpReport('pdf',f())},'Company report (PDF)'),h('button',{class:'btn',onclick:()=>grpReport('docx',f())},'Word'),h('button',{class:'btn',onclick:()=>grpReport('xlsx',f())},'Excel')));
 }
 
-async function fbProbeAdmin(u){if(!u||u.isAnonymous)return false;try{await FBX.fs.collection('sessions').limit(1).get();return true}catch{return false}}
+async function fbProbeAdmin(u){S.cap.probeErr=null;if(!u||u.isAnonymous)return false;try{await FBX.fs.collection('sessions').limit(1).get();return true}catch(e){S.cap.probeErr=(e&&e.code)||'error';return false}}
 async function initCaps(){
   if(FB){return initFirebase()}
   if(LOCAL){S.cap.db=localDb();S.cap.dl=null;S.cap.uid='local';S.cap.admin=true;S.cap.canWrite=true;await loadBank();S.cap.ready=true;drawChrome();if(S.view==='home')render();if(S.view==='me')loadMe();if(S.sid){await loadSession();if(S.view==='home')render()}return}
